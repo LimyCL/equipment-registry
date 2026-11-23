@@ -1,0 +1,10 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+RUN addgroup --system app && adduser --system --ingroup app app \
+    && pip install --no-cache-dir wecom-aibot-python-sdk==1.0.2
+
+COPY --chown=app:app app.py wecom_*.py /app/
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 APP_DATA_DIR=/app/data
+USER app
+CMD ["python", "/app/wecom_agent.py"]

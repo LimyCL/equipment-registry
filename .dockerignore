@@ -1,0 +1,12 @@
+.git
+.env*
+runtime
+data
+uploads
+backup*
+*.db*
+*.sqlite*
+*.key
+*.pem
+__pycache__
+static/styles.css

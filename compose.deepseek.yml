@@ -1,0 +1,6 @@
+services:
+  registry-agent:
+    environment:
+      MODEL_PROVIDER: deepseek
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?Set DEEPSEEK_API_KEY in .env}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}

@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>设备管理 · 设备档案台账</title>
+    <link rel="stylesheet" href="./static/registry.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div>
+            <h1>设备档案台账 <span class="app-version">V5.5</span></h1>
+            <p>设备管理 · 工业设备全生命周期管理</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <div class="permission-panel" id="permissionPanel">
+            <span class="permission-light" id="permissionLight" aria-hidden="true"></span>
+            <span class="permission-status" id="permissionStatus">未登录</span>
+            <span class="role-badge" id="roleBadge" hidden></span>
+            <button class="permission-button" id="loginBtn" type="button">登录</button>
+            <button class="permission-button danger" id="logoutBtn" type="button" hidden>退出</button>
+          </div>
+          <button class="icon-button" id="refreshBtn" title="刷新" type="button">↻</button>
+          <button class="icon-button" id="exportBtn" title="导出 JSON" type="button">⇩</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="sidebar">
+          <div class="stats-strip" id="statsStrip"></div>
+          <div class="sidebar-tools">
+            <label class="search-box">
+              <span>⌕</span>
+              <input
+                id="searchInput"
+                type="search"
+                placeholder="搜索设备、编号或位置"
+                title="支持搜索设备名称、编号、位置和标签"
+                aria-label="搜索设备名称、编号、位置和标签"
+              />
+            </label>
+            <button class="icon-button primary" id="newEquipmentBtn" title="新建设备" type="button">+</button>
+          </div>
+          <div class="filters">
+            <select id="categoryFilter" aria-label="设备分类">
+              <option value="">全部分类</option>
+            </select>
+            <select id="statusFilter" aria-label="设备状态">
+              <option value="">全部状态</option>
+              <option value="running">运行</option>
+              <option value="standby">备用</option>
+              <option value="repair">维修</option>
+              <option value="retired">停用</option>
+            </select>
+            <button class="sort-mode-button" id="sortModeBtn" type="button" title="调整设备显示顺序">排序</button>
+          </div>
+          <div class="equipment-list" id="equipmentList"></div>
+        </aside>
+
+        <section class="detail-pane" id="detailPane"></section>
+      </main>
+    </div>
+
+    <dialog class="login-dialog" id="loginDialog">
+      <form class="login-card" id="loginForm">
+        <p class="login-kicker">设备管理</p>
+        <h2>登录设备档案台账</h2>
+        <p class="login-copy">请输入分配给你的账号和密码。</p>
+        <label>
+          <span>账号</span>
+          <input id="loginUsername" name="username" autocomplete="username" required autofocus />
+        </label>
+        <label>
+          <span>密码</span>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <p class="login-error" id="loginError" role="alert"></p>
+        <button class="solid-button login-submit" type="submit">安全登录</button>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="equipmentDialog">
+      <form method="dialog" class="modal-body" id="equipmentForm">
+        <div class="modal-head">
+          <h2 id="equipmentDialogTitle">新建设备</h2>
+          <button class="icon-button ghost" type="button" data-close-dialog="equipmentDialog" title="关闭">×</button>
+        </div>
+        <div class="form-grid">
+          <label>
+            <span>设备名称</span>
+            <input name="name" required />
+          </label>
+          <div class="form-field parent-equipment-field">
+            <span>所属主设备</span>
+            <input name="parent_equipment_id" type="hidden" />
+            <button class="parent-equipment-trigger" id="chooseParentEquipmentBtn" type="button">
+              <span class="parent-equipment-current" id="parentEquipmentCurrent">未关联主设备</span>
+              <span class="parent-equipment-trigger-action">选择</span>
+            </button>
+            <small class="field-hint" id="parentEquipmentHint">选择后作为该主设备的子设备；目前支持一层主从关系。</small>
+          </div>
+          <label>
+            <span>设备编号</span>
+            <input name="code" />
+          </label>
+          <label>
+            <span>固定资产编号</span>
+            <input name="asset_number" placeholder="公司固定资产编号" />
+          </label>
+          <label>
+            <span>分类</span>
+            <input name="category" list="categoryOptions" />
+          </label>
+          <label>
+            <span>状态</span>
+            <select name="status">
+              <option value="running">运行</option>
+              <option value="standby">备用</option>
+              <option value="repair">维修</option>
+              <option value="retired">停用</option>
+            </select>
+          </label>
+          <label>
+            <span>位置</span>
+            <input name="location" />
+          </label>
+          <label>
+            <span>责任部门/人</span>
+            <input name="owner" />
+          </label>
+          <label>
+            <span>设备供应商</span>
+            <input name="manufacturer" />
+          </label>
+          <label>
+            <span>供应商联系方式</span>
+            <input name="supplier_contact" placeholder="联系人 / 电话 / 邮箱" />
+          </label>
+          <label>
+            <span>型号</span>
+            <input name="model" />
+          </label>
+          <label>
+            <span>序列号</span>
+            <input name="serial_number" />
+          </label>
+          <label>
+            <span>设备电压</span>
+            <input name="voltage" placeholder="如 380V" />
+          </label>
+          <label>
+            <span>设备电流</span>
+            <input name="current" placeholder="如 12A" />
+          </label>
+          <label>
+            <span>设备功率</span>
+            <input name="power" placeholder="如 5.5kW" />
+          </label>
+          <label>
+            <span>购置日期</span>
+            <input name="purchase_date" type="date" />
+            <small class="field-hint">修改购置日期或质保时间后，将辅助推算质保截止日期，结果仍可手动修改。</small>
+          </label>
+          <label>
+            <span>质保时间（月）</span>
+            <input name="warranty_months" type="number" min="1" max="600" step="1" placeholder="如 12、24、36" />
+          </label>
+          <label>
+            <span>质保截止</span>
+            <input name="warranty_until" type="date" />
+          </label>
+          <label>
+            <span>购买渠道</span>
+            <input name="purchase_channel" placeholder="采购平台、合同或项目名称" />
+          </label>
+          <label>
+            <span>标签</span>
+            <input name="tags" placeholder="逗号分隔" />
+          </label>
+          <label class="wide">
+            <span>备注</span>
+            <textarea name="notes" rows="4"></textarea>
+          </label>
+        </div>
+        <div class="form-section">
+          <div class="section-line">
+            <h3>自由字段</h3>
+            <button class="text-button" type="button" id="addEquipmentFieldBtn">+ 字段</button>
+          </div>
+          <div class="kv-list" id="equipmentFields"></div>
+        </div>
+        <div class="form-section">
+          <div class="section-line">
+            <h3>附件</h3>
+            <label class="file-button">
+              <input type="file" id="equipmentFileInput" multiple />
+              <span>+ 文件</span>
+            </label>
+          </div>
+          <div class="attachment-list" id="equipmentAttachments"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="danger-text" type="button" id="deleteEquipmentBtn">删除设备</button>
+          <span class="grow"></span>
+          <button class="text-button" type="button" data-close-dialog="equipmentDialog">取消</button>
+          <button class="solid-button" type="submit">保存设备</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal maintenance-dialog" id="maintenancePlanDialog">
+      <form method="dialog" class="modal-body" id="maintenancePlanForm">
+        <div class="modal-head">
+          <h2 id="maintenancePlanDialogTitle">新增保养计划</h2>
+          <button class="icon-button ghost" type="button" data-close-dialog="maintenancePlanDialog" title="关闭">×</button>
+        </div>
+        <div class="form-grid">
+          <label>
+            <span>计划名称</span>
+            <input name="title" required placeholder="例如：季度保养" />
+          </label>
+          <label id="maintenancePlanCopyTargetField" hidden>
+            <span>复制到设备</span>
+            <select name="copy_target_equipment_id"></select>
+          </label>
+          <label>
+            <span>负责人</span>
+            <input name="owner" placeholder="部门或人员" />
+          </label>
+          <label>
+            <span>保养周期（天）</span>
+            <input name="cycle_days" type="number" min="1" max="3650" value="90" required />
+          </label>
+          <label>
+            <span>下次保养日期</span>
+            <input name="next_due_date" type="date" required />
+          </label>
+          <label>
+            <span>提前提醒（天）</span>
+            <input name="reminder_days" type="number" min="0" max="365" value="7" required />
+          </label>
+          <label>
+            <span>计划状态</span>
+            <select name="active">
+              <option value="1">启用</option>
+              <option value="0">暂停</option>
+            </select>
+          </label>
+          <label>
+            <span>上次保养日期</span>
+            <input name="last_completed_date" type="date" />
+            <small class="field-hint">修改此日期后，将按当前周期辅助推算下次日期，推算结果仍可手动修改。</small>
+          </label>
+          <label class="wide">
+            <span>保养内容</span>
+            <textarea name="content" rows="5" placeholder="填写检查项目、耗材或操作要求"></textarea>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="danger-text" type="button" id="deleteMaintenancePlanBtn">删除计划</button>
+          <span class="grow"></span>
+          <button class="text-button" type="button" data-close-dialog="maintenancePlanDialog">取消</button>
+          <button class="solid-button" type="submit">保存计划</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="entryDialog">
+      <form method="dialog" class="modal-body" id="entryForm">
+        <div class="modal-head">
+          <h2 id="entryDialogTitle">新增记录</h2>
+          <button class="icon-button ghost" type="button" data-close-dialog="entryDialog" title="关闭">×</button>
+        </div>
+        <div class="form-grid">
+          <label>
+            <span>记录类型</span>
+            <select name="type">
+              <option value="manual">说明书</option>
+              <option value="fault">故障</option>
+              <option value="solution">解决方案</option>
+              <option value="maintenance">保养</option>
+              <option value="feedback">反馈</option>
+              <option value="other">其他</option>
+            </select>
+          </label>
+          <label>
+            <span>标题</span>
+            <input name="title" required />
+          </label>
+          <label id="entryCopyTargetField" hidden>
+            <span>复制到设备</span>
+            <select name="copy_target_equipment_id"></select>
+          </label>
+          <label id="entryMaintenancePlanField" hidden>
+            <span>关联保养计划</span>
+            <select name="maintenance_plan_id">
+              <option value="">不关联计划</option>
+            </select>
+          </label>
+          <label>
+            <span>日期</span>
+            <input name="event_date" type="date" />
+          </label>
+          <label>
+            <span>状态</span>
+            <select name="status">
+              <option value="open">待处理</option>
+              <option value="tracking">跟踪中</option>
+              <option value="resolved">已解决</option>
+              <option value="archived">归档</option>
+            </select>
+          </label>
+          <label>
+            <span>严重度</span>
+            <select name="severity">
+              <option value="none">无</option>
+              <option value="low">低</option>
+              <option value="medium">中</option>
+              <option value="high">高</option>
+              <option value="critical">紧急</option>
+            </select>
+          </label>
+          <label>
+            <span>标签</span>
+            <input name="tags" placeholder="逗号分隔" />
+          </label>
+          <label class="wide">
+            <span>内容</span>
+            <textarea name="content" rows="8"></textarea>
+          </label>
+        </div>
+        <div class="form-section">
+          <div class="section-line">
+            <h3>自由字段</h3>
+            <button class="text-button" type="button" id="addEntryFieldBtn">+ 字段</button>
+          </div>
+          <div class="kv-list" id="entryFields"></div>
+        </div>
+        <div class="form-section">
+          <div class="section-line">
+            <h3>附件</h3>
+            <label class="file-button">
+              <input type="file" id="entryFileInput" multiple />
+              <span>+ 文件</span>
+            </label>
+          </div>
+          <div class="attachment-list" id="entryAttachments"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="danger-text" type="button" id="deleteEntryBtn">删除</button>
+          <span class="grow"></span>
+          <button class="text-button" type="button" data-close-dialog="entryDialog">取消</button>
+          <button class="solid-button" type="submit">保存记录</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal equipment-group-dialog" id="equipmentGroupDialog">
+      <form method="dialog" class="modal-body" id="equipmentGroupForm">
+        <div class="modal-head">
+          <div>
+            <h2>修改设备集合显示</h2>
+            <p class="equipment-group-dialog-copy">只修改折叠文件夹的显示内容，不会修改设备主档。</p>
+          </div>
+          <button class="icon-button ghost" type="button" data-close-dialog="equipmentGroupDialog" title="关闭">×</button>
+        </div>
+        <input name="group_key" type="hidden" />
+        <div class="equipment-group-form-grid">
+          <label>
+            <span>集合显示名称</span>
+            <input name="display_name" maxlength="80" placeholder="留空使用自动名称" />
+          </label>
+          <label>
+            <span>集合说明</span>
+            <input name="display_note" maxlength="160" placeholder="留空使用自动说明" />
+          </label>
+        </div>
+        <p class="equipment-group-default-preview" id="equipmentGroupDefaultPreview"></p>
+        <small class="field-hint">两个输入框都留空并保存，即可恢复自动生成的集合名称和说明。</small>
+        <div class="modal-actions">
+          <button class="text-button" type="button" data-close-dialog="equipmentGroupDialog">取消</button>
+          <button class="solid-button" type="submit">保存集合显示</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal parent-equipment-dialog" id="parentEquipmentDialog">
+      <div class="modal-body">
+        <div class="modal-head">
+          <div>
+            <h2>选择所属主设备</h2>
+            <p class="parent-equipment-dialog-copy">可通过设备名称、编号、序列号、型号、位置或分类搜索。</p>
+          </div>
+          <button class="icon-button ghost" type="button" data-close-dialog="parentEquipmentDialog" title="关闭">×</button>
+        </div>
+        <div class="parent-equipment-search">
+          <span aria-hidden="true">⌕</span>
+          <input id="parentEquipmentSearchInput" type="search" placeholder="搜索主设备名称、编号、序列号、型号或位置" autocomplete="off" />
+        </div>
+        <div class="parent-equipment-options" id="parentEquipmentOptions"></div>
+        <div class="modal-actions parent-equipment-actions">
+          <button class="text-button" type="button" id="clearParentEquipmentBtn">设为独立设备</button>
+          <span class="grow"></span>
+          <button class="text-button" type="button" data-close-dialog="parentEquipmentDialog">取消</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="preview-dialog" id="attachmentPreviewDialog">
+      <div class="preview-shell">
+        <div class="preview-head">
+          <div>
+            <span class="preview-kicker">附件预览</span>
+            <h2 id="attachmentPreviewTitle">附件</h2>
+          </div>
+          <button class="icon-button ghost" type="button" data-close-dialog="attachmentPreviewDialog" title="关闭">×</button>
+        </div>
+        <div class="preview-body" id="attachmentPreviewBody"></div>
+        <div class="preview-actions">
+          <a class="text-button" id="attachmentOpenBtn" target="_blank" rel="noreferrer">新窗口打开</a>
+          <a class="solid-button" id="attachmentDownloadBtn" download>下载附件</a>
+        </div>
+      </div>
+    </dialog>
+
+    <datalist id="categoryOptions"></datalist>
+    <script src="./static/app.js"></script>
+  </body>
+</html>

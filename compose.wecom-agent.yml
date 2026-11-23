@@ -1,0 +1,37 @@
+services:
+  registry-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.wecom-agent
+    restart: unless-stopped
+    environment:
+      WECOM_AGENT_BOT_ID: ${WECOM_AGENT_BOT_ID:-}
+      WECOM_AGENT_SECRET: ${WECOM_AGENT_SECRET:-}
+      WECOM_AGENT_USERS: ${WECOM_AGENT_USERS:-}
+      WECOM_REGISTRY_URL: ${WECOM_REGISTRY_URL:-http://localhost:18080}
+      OLLAMA_URL: http://registry-ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+    volumes:
+      - type: bind
+        source: ${APP_HOST_DATA_DIR:-./runtime/data}
+        target: /app/data
+    networks:
+      - registry-agent-network
+
+  registry-ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - registry-ollama-models:/root/.ollama
+    networks:
+      - registry-agent-network
+
+volumes:
+  registry-ollama-models:
+
+networks:
+  registry-agent-network:

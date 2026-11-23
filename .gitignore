@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+runtime/
+data/
+uploads/
+backup*/
+*.db*
+*.sqlite*
+*.log
+*.zip
+*.pem
+*.key
+__pycache__/
+/static/styles.css
