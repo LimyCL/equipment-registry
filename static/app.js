@@ -93,7 +93,7 @@ function closeEditingDialogs() {
 }
 
 function permissionHint() {
-  return "访客仅可查看，请先登录后操作。";
+  return "请先登录后操作。";
 }
 
 function requireWritePermission() {
@@ -212,6 +212,9 @@ async function api(path, options = {}) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 && state.auth.authenticated && path !== "/api/session") {
+      window.location.reload();
+    }
     const error = new Error(data.message || data.detail || data.error || "请求失败");
     error.status = response.status;
     error.code = data.error;
@@ -224,10 +227,13 @@ async function api(path, options = {}) {
 function renderPermissionPanel() {
   const authenticated = state.auth.authenticated;
   $("#permissionLight").className = `permission-light ${authenticated ? "granted" : ""}`;
-  $("#permissionStatus").textContent = authenticated ? state.auth.username : "访客只读";
+  $("#permissionStatus").textContent = authenticated ? state.auth.username : "未登录";
   $("#roleBadge").hidden = !authenticated;
   $("#roleBadge").textContent = state.auth.role === "admin" ? "管理员" : "操作员";
   $("#roleBadge").className = `role-badge ${state.auth.role}`;
+  document.querySelector(".workspace").style.display = authenticated ? "" : "none";
+  $("#refreshBtn").disabled = !authenticated;
+  $("#exportBtn").disabled = !authenticated;
   $("#loginBtn").hidden = authenticated;
   $("#logoutBtn").hidden = !authenticated;
   document.body.classList.toggle("readonly-mode", !authenticated);
@@ -269,17 +275,13 @@ function applySession(payload = {}) {
 async function logout() {
   try {
     await api("/api/session", { method: "DELETE", body: "{}" });
-  } catch {
-    // The local session state still needs clearing if the server session expired.
+  } catch (error) {
+    if (error.status !== 401) {
+      alert("退出失败，请重试。");
+      return;
+    }
   }
-  state.auth = { authenticated: false, csrfToken: "", username: "", role: "" };
-  state.equipment = [];
-  state.selected = null;
-  renderPermissionPanel();
-  closeEditingDialogs();
-  renderEquipmentList();
-  renderDetail();
-  await loadAll(false);
+  window.location.reload();
 }
 
 async function handleWriteError(error) {
@@ -1698,6 +1700,8 @@ async function initApp() {
     renderPermissionPanel();
   } catch (error) {
     if (error.status !== 401) throw error;
+    openLoginDialog();
+    return;
   }
   await loadAll(false);
 }

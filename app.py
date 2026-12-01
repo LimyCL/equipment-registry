@@ -1087,9 +1087,9 @@ class AppHandler(BaseHTTPRequestHandler):
                 return
             self.handle_session_logout()
             return
+        if not self.require_authenticated():
+            return
         if method != "GET":
-            if not self.require_authenticated():
-                return
             if not self.require_csrf():
                 return
             if method in {"POST", "DELETE"} and not self.require_admin():
@@ -1337,6 +1337,8 @@ class AppHandler(BaseHTTPRequestHandler):
         self.serve_file(target)
 
     def serve_upload(self, path: str) -> None:
+        if not self.require_authenticated():
+            return
         relative = path.removeprefix("/uploads/").strip("/")
         base_dir = UPLOAD_DIR
         target = (base_dir / relative).resolve()
@@ -1354,7 +1356,7 @@ class AppHandler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store" if not attachment else "private, max-age=3600")
+        self.send_header("Cache-Control", "no-store")
         self.send_security_headers(allow_same_origin_frame=attachment)
         self.end_headers()
         self.wfile.write(body)
